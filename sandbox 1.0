@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini 3D Sandbox Game</title>
+<style>
+  body, html { margin: 0; height: 100%; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/examples/js/controls/PointerLockControls.js"></script>
+<script>
+  let scene, camera, renderer, controls;
+  let objects = [];
+
+  // Scene
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87ceeb);
+
+  // Camera
+  camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+  camera.position.y = 2;
+
+  // Renderer
+  renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  document.body.appendChild(renderer.domElement);
+
+  // Light
+  const light = new THREE.DirectionalLight(0xffffff, 1);
+  light.position.set(5,10,7.5);
+  scene.add(light);
+
+  // Ground
+  const groundGeo = new THREE.BoxGeometry(50, 1, 50);
+  const groundMat = new THREE.MeshPhongMaterial({color: 0x228B22});
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.position.y = -0.5;
+  scene.add(ground);
+
+  // Controls
+  controls = new THREE.PointerLockControls(camera, document.body);
+  document.body.addEventListener('click', () => controls.lock());
+  scene.add(controls.getObject());
+
+  // Blocks
+  const blockGeo = new THREE.BoxGeometry(1,1,1);
+  const blockMat = new THREE.MeshPhongMaterial({color: 0x8B4513});
+
+  window.addEventListener('keydown', (e) => {
+    if(e.key === 'b') { // place block in front
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+      const pos = controls.getObject().position.clone().add(dir.multiplyScalar(2));
+      const block = new THREE.Mesh(blockGeo, blockMat);
+      block.position.set(Math.round(pos.x), Math.round(pos.y), Math.round(pos.z));
+      scene.add(block);
+      objects.push(block);
+    }
+    if(e.key === 'v') { // remove block in front
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+      const pos = controls.getObject().position.clone().add(dir.multiplyScalar(2));
+      for(let i = 0; i < objects.length; i++){
+        const b = objects[i];
+        if(b.position.distanceTo(pos) < 1){
+          scene.remove(b);
+          objects.splice(i,1);
+          break;
+        }
+      }
+    }
+  });
+
+  // Movement
+  const move = {forward: false, backward: false, left: false, right: false};
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'w') move.forward = true;
+    if(e.key === 's') move.backward = true;
+    if(e.key === 'a') move.left = true;
+    if(e.key === 'd') move.right = true;
+  });
+  document.addEventListener('keyup', (e) => {
+    if(e.key === 'w') move.forward = false;
+    if(e.key === 's') move.backward = false;
+    if(e.key === 'a') move.left = false;
+    if(e.key === 'd') move.right = false;
+  });
+
+  const velocity = new THREE.Vector3();
+  const clock = new THREE.Clock();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const delta = clock.getDelta();
+
+    velocity.x -= velocity.x * 10.0 * delta;
+    velocity.z -= velocity.z * 10.0 * delta;
+
+    if(move.forward) velocity.z -= 10.0 * delta;
+    if(move.backward) velocity.z += 10.0 * delta;
+    if(move.left) velocity.x -= 10.0 * delta;
+    if(move.right) velocity.x += 10.0 * delta;
+
+    controls.moveRight(velocity.x * delta);
+    controls.moveForward(velocity.z * delta);
+
+    renderer.render(scene, camera);
+  }
+
+  animate();
+</script>
+</body>
+</html>
